@@ -695,7 +695,27 @@ function openPic(id,q=-1){
  $('qset').hidden=!crop[id];$('focusbox').hidden=true;
  const url=original(id);
  $('store').href=url;$('store').download=fileName(id);
- $('store').onclick=()=>{if(matchMedia('(pointer:coarse)').matches)document.querySelector('.tiptext').textContent='如未自动下载，可长按大图保存。'};
+ const saveLabel=$('store').querySelector('span');
+ if(saveLabel)saveLabel.textContent=matchMedia('(pointer:coarse)').matches?'保存到相册':'保存图片';
+ $('store').onclick=async e=>{
+  if(!matchMedia('(pointer:coarse)').matches)return;
+  e.preventDefault();
+  const tip=document.querySelector('.tiptext');
+  try{
+   const res=await fetch(url,{cache:'force-cache'}),blob=await res.blob();
+   const file=new File([blob],fileName(id),{type:blob.type||'image/jpeg'});
+   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:'道元集团 '+fileName(id)});
+    if(tip)tip.textContent='已打开系统保存菜单，请选择“存储图像”或“保存到相册”。';
+   }else{
+    if(tip)tip.textContent='当前浏览器不支持系统相册保存，请长按大图选择“保存图片”。';
+    location.href=url;
+   }
+  }catch(err){
+   if(err&&err.name==='AbortError'){if(tip)tip.textContent='已取消保存。'}
+   else if(tip)tip.textContent='保存菜单未打开，请长按大图选择“存储图像”。';
+  }
+ };
  $('loading').textContent='正在载入图片…';$('loading').hidden=false;
  big.style.visibility='hidden';big.alt=id?'第'+page+'页原图'+(idx+1):pages[page-1].t;
  showDialog(light);
